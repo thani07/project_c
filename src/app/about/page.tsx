@@ -10,7 +10,7 @@ import { enquiryHref } from "@/lib/enquiry";
 export const metadata: Metadata = {
   title: "About Us",
   description:
-    "SRK Catering brings the traditions of the South Indian feast to weddings, family functions and corporate events, with menus planned course by course.",
+    "SR Catering brings the traditions of the South Indian feast to weddings, family functions and corporate events, with menus planned course by course.",
 };
 
 const principles = [
@@ -25,7 +25,7 @@ export default function AboutPage() {
       <PageHero
         eyebrow="About us"
         title="A table set with tradition"
-        intro="SRK Catering is built on a simple idea: a celebration is better when the food feels like home."
+        intro="SR Catering is built on a simple idea: a celebration is better when the food feels like home."
         image="thali-veg"
         focal="50% 50%"
         trail={[{ label: "About Us" }]}
@@ -99,7 +99,7 @@ export default function AboutPage() {
             </div>
           </Reveal>
           <Reveal className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-card)] lg:col-span-5" delay={100}>
-            <Photo name="serving-b" sizes="(min-width:1024px) 40vw, 100vw" />
+            <Photo name="buffet-service" sizes="(min-width:1024px) 40vw, 100vw" />
           </Reveal>
         </div>
       </section>

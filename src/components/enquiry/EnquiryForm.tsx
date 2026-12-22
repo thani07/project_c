@@ -3,28 +3,27 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, CheckCircle2, Copy, Loader2, Mail, X } from "lucide-react";
+import { Copy, Mail } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/BrandIcons";
 import { Button, ButtonAnchor } from "@/components/ui/Button";
 import { FormField, inputClass } from "./FormField";
+import { MealPicker } from "./MealPicker";
 import { WhatsAppCTA } from "./WhatsAppCTA";
 import { siteConfig } from "@/config/site";
-import { budgetRanges, eventTypes, foodPreferences, guestRanges, servingStyles } from "@/data/events";
-import { menuItems } from "@/data/menu";
+import { eventTypes, guestRanges } from "@/data/events";
+import { meals, menuItems } from "@/data/menu";
 import { packages } from "@/data/packages";
-import { buildEnquiryMessage } from "@/lib/whatsapp";
-import { submitEnquiry } from "@/lib/submitEnquiry";
+import { buildEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
+import type { MealSelection } from "@/lib/types";
 import { todayISO, validateEnquiry, type EnquiryErrors, type EnquiryValues } from "@/lib/validation";
 
 const empty: EnquiryValues = {
-  name: "", phone: "", email: "", eventType: "", eventDate: "", guests: "", foodPreference: "",
-  servingStyle: "", packageId: "", location: "", budget: "", notes: "", consent: false,
+  name: "", eventType: "", eventDate: "", guests: "", packageId: "", location: "", notes: "",
 };
 
 const fieldOrder: (keyof EnquiryValues)[] = [
-  "name", "phone", "email", "eventType", "eventDate", "guests", "foodPreference", "servingStyle", "location", "notes", "consent",
+  "name", "eventType", "eventDate", "guests", "location", "notes",
 ];
-
-type Status = "idle" | "submitting" | "success" | "error";
 
 export function EnquiryForm() {
   const params = useSearchParams();
@@ -33,24 +32,26 @@ export function EnquiryForm() {
 
   const initialEvent = params.get("event") ?? "";
   const initialPackage = params.get("package") ?? "";
-  const initialItems = (params.get("items") ?? "").split(",").filter((id) => menuItems.some((m) => m.id === id));
+  const initialMeal = meals.find((m) => m.id === params.get("meal"))?.id;
+  const initialItems = (params.get("items") ?? "")
+    .split(",")
+    .filter((id) => initialMeal && menuItems.some((m) => m.id === id && m.meals.includes(initialMeal)));
 
   const [values, setValues] = useState<EnquiryValues>({
     ...empty,
     eventType: eventTypes.some((e) => e.id === initialEvent) ? initialEvent : "",
     packageId: packages.some((p) => p.id === initialPackage) || initialPackage === "custom" ? initialPackage : "",
   });
-  const [items, setItems] = useState<string[]>(initialItems);
+  const [mealChoice, setMealChoice] = useState<MealSelection>(initialMeal ? { [initialMeal]: initialItems } : {});
   const [errors, setErrors] = useState<EnquiryErrors>({});
-  const [status, setStatus] = useState<Status>("idle");
-  const [failure, setFailure] = useState("");
+  const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
   const [minDate] = useState(() => todayISO());
   const [snapshot, setSnapshot] = useState<EnquiryValues | null>(null);
 
   useEffect(() => {
-    if (status === "success" || status === "error") bannerRef.current?.focus();
-  }, [status]);
+    if (sent) bannerRef.current?.focus();
+  }, [sent]);
 
   const set = <K extends keyof EnquiryValues>(key: K, value: EnquiryValues[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -58,34 +59,36 @@ export function EnquiryForm() {
   };
 
   const label = (list: readonly { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label ?? "";
-  const itemNames = (ids: string[]) => ids.map((id) => menuItems.find((m) => m.id === id)?.name).filter(Boolean) as string[];
+  const chosenMeals = meals
+    .filter((m) => mealChoice[m.id])
+    .map((m) => ({
+      label: m.label,
+      dishes: menuItems.filter((d) => mealChoice[m.id]?.includes(d.id)).map((d) => d.name),
+    }));
+
+  const packageNameFor = (id: string) => (id === "custom" ? "Custom menu" : packages.find((p) => p.id === id)?.name);
+  const chosenPackage = packageNameFor(values.packageId);
 
   const summaryFor = (v: EnquiryValues) =>
     buildEnquiryMessage({
       name: v.name.trim(),
-      phone: v.phone.trim(),
-      email: v.email.trim(),
       eventType: label(eventTypes, v.eventType),
       eventDate: v.eventDate,
       guests: v.guests,
-      foodPreference: label(foodPreferences, v.foodPreference),
-      servingStyle: label(servingStyles, v.servingStyle),
-      packageName: v.packageId === "custom" ? "Custom menu" : packages.find((p) => p.id === v.packageId)?.name,
-      menuItems: itemNames(items),
+      packageName: packageNameFor(v.packageId),
+      meals: chosenMeals,
       location: v.location.trim(),
-      budget: v.budget,
       notes: v.notes.trim(),
     });
 
   const liveSummary = useMemo(
     () => (snapshot ? summaryFor(snapshot) : ""),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [snapshot, items],
+    [snapshot, mealChoice],
   );
 
-  async function onSubmit(e: FormEvent) {
+  function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (status === "submitting") return;
     const found = validateEnquiry(values);
     setErrors(found);
     const firstBad = fieldOrder.find((k) => found[k]);
@@ -93,16 +96,11 @@ export function EnquiryForm() {
       formRef.current?.querySelector<HTMLElement>(`[name="${firstBad}"]`)?.focus();
       return;
     }
-    setStatus("submitting");
-    setFailure("");
-    const result = await submitEnquiry(values);
-    if (result.ok) {
-      setSnapshot(values);
-      setStatus("success");
-    } else {
-      setFailure(result.error);
-      setStatus("error");
-    }
+    // Opened straight from the tap, so browsers don't treat it as a pop-up.
+    const url = buildWhatsAppUrl(summaryFor(values));
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+    setSnapshot(values);
+    setSent(true);
   }
 
   async function copySummary() {
@@ -115,31 +113,23 @@ export function EnquiryForm() {
     }
   }
 
-  if (status === "success" && snapshot) {
-    const demo = siteConfig.enquiryMode === "demo";
+  if (sent && snapshot) {
     const mailto = siteConfig.contact.email
       ? `mailto:${siteConfig.contact.email}?subject=${encodeURIComponent("Catering enquiry")}&body=${encodeURIComponent(liveSummary)}`
       : null;
     return (
       <div ref={bannerRef} tabIndex={-1} role="status" className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-[var(--shadow-soft)] outline-none sm:p-10">
-        <CheckCircle2 className="size-10 text-leaf" aria-hidden="true" />
-        <h2 className="mt-4 font-display text-3xl text-charcoal">
-          {demo ? "Your details are ready to share" : "Thank you, we have your enquiry"}
-        </h2>
-        {demo ? (
-          <p className="mt-3 rounded border border-gold/60 bg-ivory p-4 text-sm leading-relaxed text-charcoal">
-            <strong>Demo mode:</strong> this website isn&apos;t connected to a booking system yet, so your enquiry has{" "}
-            <strong>not been sent or saved</strong>. Please use one of the options below to pass these details to the SRK Catering
-            team directly.
-          </p>
-        ) : (
-          <p className="mt-3 text-ink-soft">The SRK Catering team will contact you to discuss your event. Your date is not reserved until confirmed by the team.</p>
-        )}
+        <WhatsAppIcon className="size-10 text-leaf" />
+        <h2 className="mt-4 font-display text-3xl text-charcoal">One last step: press send in WhatsApp</h2>
+        <p className="mt-3 leading-relaxed text-ink-soft">
+          WhatsApp should have opened with your details below already written. Press the send button there and {siteConfig.name} will
+          receive your enquiry. If it didn&apos;t open, tap the button below. Your date is not reserved until our team confirms it.
+        </p>
 
         <pre className="mt-6 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-ivory-deep p-4 font-sans text-sm text-charcoal">{liveSummary}</pre>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <WhatsAppCTA message={liveSummary} label="Send on WhatsApp" variant="primary" />
+          <WhatsAppCTA message={liveSummary} label="Open WhatsApp again" variant="primary" />
           {mailto && (
             <ButtonAnchor href={mailto} variant="secondary"><Mail className="size-4" aria-hidden="true" />Email these details</ButtonAnchor>
           )}
@@ -151,7 +141,7 @@ export function EnquiryForm() {
         <p className="mt-4 text-sm text-ink-soft" role="status">{copied ? "Details copied to your clipboard." : ""}</p>
         <button
           type="button"
-          onClick={() => { setStatus("idle"); setValues(empty); setItems([]); setSnapshot(null); }}
+          onClick={() => { setSent(false); setValues(empty); setMealChoice({}); setSnapshot(null); }}
           className="mt-6 text-sm font-semibold text-maroon underline underline-offset-4"
         >
           Start a new enquiry
@@ -165,41 +155,24 @@ export function EnquiryForm() {
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate aria-describedby="form-note" className="space-y-8">
-      {siteConfig.enquiryMode === "demo" && (
-        <p id="form-note" className="rounded border border-gold/60 bg-white/70 p-3 text-xs leading-relaxed text-ink-soft">
-          <strong className="text-charcoal">Demo form:</strong> this form checks your details but doesn&apos;t send or store them yet. You&apos;ll
-          get a summary to share with the team directly.
-        </p>
-      )}
-
-      {status === "error" && (
-        <div ref={bannerRef} tabIndex={-1} role="alert" className="flex gap-3 rounded border border-maroon bg-[#fdf3f3] p-4 text-sm text-maroon outline-none">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">We couldn&apos;t send your enquiry.</p>
-            <p className="mt-1">{failure} Your details are still here, so you can try again.</p>
-          </div>
-        </div>
-      )}
-      {hasErrors && status !== "error" && (
+      {hasErrors && (
         <p role="alert" className="text-sm font-medium text-maroon">Please fix the highlighted fields below.</p>
       )}
 
-      <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="mb-4 font-display text-xl text-maroon">About you</legend>
-        <FormField id="name" label="Full name" required error={err("name")}>
-          {(a) => <input {...a} name="name" type="text" autoComplete="name" className={inputClass} value={values.name} onChange={(e) => set("name", e.target.value)} />}
-        </FormField>
-        <FormField id="phone" label="Phone number" required error={err("phone")} hint="We'll call or message you on this number.">
-          {(a) => <input {...a} name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" className={inputClass} value={values.phone} onChange={(e) => set("phone", e.target.value)} />}
-        </FormField>
-        <FormField id="email" label="Email" optional error={err("email")} className="sm:col-span-2">
-          {(a) => <input {...a} name="email" type="email" autoComplete="email" className={inputClass} value={values.email} onChange={(e) => set("email", e.target.value)} />}
-        </FormField>
-      </fieldset>
+      {chosenPackage && (
+        <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded border border-gold/60 bg-white px-4 py-3 text-charcoal">
+          <span>Package: <strong>{chosenPackage}</strong></span>
+          <button type="button" onClick={() => set("packageId", "")} className="py-1 text-sm font-semibold text-maroon underline underline-offset-4">
+            Remove
+          </button>
+        </p>
+      )}
 
       <fieldset className="grid gap-5 sm:grid-cols-2">
         <legend className="mb-4 font-display text-xl text-maroon">Your event</legend>
+        <FormField id="name" label="Your name" required error={err("name")} className="sm:col-span-2">
+          {(a) => <input {...a} name="name" type="text" autoComplete="name" className={inputClass} value={values.name} onChange={(e) => set("name", e.target.value)} />}
+        </FormField>
         <FormField id="eventType" label="Event type" required error={err("eventType")}>
           {(a) => (
             <select {...a} name="eventType" className={inputClass} value={values.eventType} onChange={(e) => set("eventType", e.target.value)}>
@@ -224,98 +197,26 @@ export function EnquiryForm() {
         </FormField>
       </fieldset>
 
-      <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="mb-4 font-display text-xl text-maroon">Food and service</legend>
-        <FormField id="foodPreference" label="Food preference" required error={err("foodPreference")}>
-          {(a) => (
-            <select {...a} name="foodPreference" className={inputClass} value={values.foodPreference} onChange={(e) => set("foodPreference", e.target.value)}>
-              <option value="">Select a preference</option>
-              {foodPreferences.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-            </select>
-          )}
-        </FormField>
-        <FormField id="servingStyle" label="Serving style" required error={err("servingStyle")}>
-          {(a) => (
-            <select {...a} name="servingStyle" className={inputClass} value={values.servingStyle} onChange={(e) => set("servingStyle", e.target.value)}>
-              <option value="">Select a style</option>
-              {servingStyles.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select>
-          )}
-        </FormField>
-        <FormField id="packageId" label="Selected package or menu" optional hint="Choose a sample package, or leave blank.">
-          {(a) => (
-            <select {...a} name="packageId" className={inputClass} value={values.packageId} onChange={(e) => set("packageId", e.target.value)}>
-              <option value="">No package selected</option>
-              {packages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              <option value="custom">Custom menu</option>
-            </select>
-          )}
-        </FormField>
-        <FormField id="budget" label="Budget range" optional>
-          {(a) => (
-            <select {...a} name="budget" className={inputClass} value={values.budget} onChange={(e) => set("budget", e.target.value)}>
-              <option value="">Prefer not to say</option>
-              {budgetRanges.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
-          )}
-        </FormField>
-
-        {items.length > 0 && (
-          <div className="sm:col-span-2">
-            <p className="text-sm font-semibold text-charcoal">Dishes you&apos;re interested in</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {items.map((id) => (
-                <li key={id} className="inline-flex items-center gap-1.5 rounded-[3px] border border-leaf/40 bg-white py-1 pl-3 pr-1 text-sm text-charcoal">
-                  {menuItems.find((m) => m.id === id)?.name}
-                  <button
-                    type="button"
-                    onClick={() => setItems((list) => list.filter((x) => x !== id))}
-                    aria-label={`Remove ${menuItems.find((m) => m.id === id)?.name}`}
-                    className="inline-flex size-7 items-center justify-center rounded hover:bg-ivory-deep"
-                  >
-                    <X className="size-3.5" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <FormField id="notes" label="Additional requirements" optional error={err("notes")} className="sm:col-span-2" hint="Dietary needs, timings, special dishes, anything we should know.">
-          {(a) => <textarea {...a} name="notes" rows={4} className={inputClass} value={values.notes} onChange={(e) => set("notes", e.target.value)} />}
-        </FormField>
+      <fieldset>
+        <legend className="font-display text-xl text-maroon">Meals and dishes</legend>
+        <p className="mb-4 mt-1 text-sm text-ink-soft">Tick the meals you need, then tap the dishes you like. Not sure yet? Skip this and we will help you choose.</p>
+        <MealPicker value={mealChoice} onChange={setMealChoice} />
       </fieldset>
 
-      <div>
-        <div className="flex items-start gap-3">
-          <input
-            id="consent"
-            name="consent"
-            type="checkbox"
-            checked={values.consent}
-            onChange={(e) => set("consent", e.target.checked)}
-            aria-invalid={Boolean(err("consent"))}
-            aria-describedby={err("consent") ? "consent-error" : undefined}
-            className="mt-1 size-5 shrink-0 accent-maroon"
-          />
-          <label htmlFor="consent" className="text-sm leading-relaxed text-ink-soft">
-            I agree that SRK Catering may contact me about this enquiry using the details above, as described in the{" "}
-            <Link href="/privacy" className="text-maroon underline underline-offset-4">Privacy Policy</Link>.
-          </label>
-        </div>
-        {err("consent") && <p id="consent-error" role="alert" className="mt-2 text-sm font-medium text-maroon">{err("consent")}</p>}
-      </div>
+      <FormField id="notes" label="Anything else?" optional error={err("notes")} hint="Timings, special dishes or dietary needs.">
+        {(a) => <textarea {...a} name="notes" rows={3} className={inputClass} value={values.notes} onChange={(e) => set("notes", e.target.value)} />}
+      </FormField>
 
-      <Button type="submit" disabled={status === "submitting"} className="w-full sm:w-auto">
-        {status === "submitting" ? (
-          <>
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            Submitting…
-          </>
-        ) : (
-          "Submit Enquiry"
-        )}
-      </Button>
+      <div>
+        <Button type="submit" className="w-full sm:w-auto">
+          <WhatsAppIcon className="size-4" />
+          Send Enquiry on WhatsApp
+        </Button>
+        <p id="form-note" className="mt-3 text-sm text-ink-soft">
+          This opens WhatsApp with your details filled in. Nothing is sent until you press send there. See our{" "}
+          <Link href="/privacy" className="text-maroon underline underline-offset-4">Privacy Policy</Link>.
+        </p>
+      </div>
     </form>
   );
 }

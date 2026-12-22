@@ -2,31 +2,37 @@ import type { ImageKey } from "@/data/images";
 
 export type Diet = "veg" | "non-veg";
 
-export type MenuCategoryId =
-  | "meals"
-  | "tiffin"
-  | "rice"
-  | "vegetarian"
-  | "non-veg"
-  | "sweets"
-  | "snacks"
-  | "wedding";
+export type MealId = "breakfast" | "lunch" | "dinner";
+export type CourseId = "main" | "rice" | "sides" | "snacks" | "sweets" | "drinks";
 
-export interface MenuCategory {
-  id: MenuCategoryId;
+export interface Meal {
+  /** Photo that stands for the meal on the home and menu pages. */
+  cover: ImageKey;
+  id: MealId;
+  label: string;
+  intro: string;
+}
+
+export interface Course {
+  id: CourseId;
   label: string;
 }
+
+/** Meals wanted for an event, with the ids of the dishes picked for each. */
+export type MealSelection = Partial<Record<MealId, string[]>>;
 
 export interface MenuItem {
   id: string;
   name: string;
   description: string;
-  category: MenuCategoryId;
+  /** A dish can be served at more than one meal. */
+  meals: MealId[];
+  course: CourseId;
   diet: Diet;
-  image: ImageKey;
+  /** Leave out when there is no high-quality photo; the dish is then listed as text. */
+  image?: ImageKey;
   /** Illustrative sample price in INR per plate/portion; omitted when not shown. */
   samplePrice?: number;
-  featured?: boolean;
 }
 
 export interface EventType {

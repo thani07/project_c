@@ -1,118 +1,136 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
-import { MenuCard } from "./MenuCard";
-import { ButtonLink } from "@/components/ui/Button";
-import { menuCategories, menuItems } from "@/data/menu";
-import { enquiryHref } from "@/lib/enquiry";
+import { useRef } from "react";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { DietMark, MenuCard } from "./MenuCard";
+import { Button } from "@/components/ui/Button";
+import { Photo } from "@/components/ui/Photo";
+import { courses, dishesFor, meals } from "@/data/menu";
 import { cn } from "@/lib/cn";
-import type { Diet, MenuCategoryId } from "@/lib/types";
+import { enquiryHref } from "@/lib/enquiry";
+import type { MealId } from "@/lib/types";
 
-type CategoryFilter = MenuCategoryId | "all";
-type DietFilter = Diet | "all";
-
-const liveCategories = menuCategories.filter((c) => menuItems.some((m) => m.category === c.id));
-const hasBothDiets = new Set(menuItems.map((m) => m.diet)).size > 1;
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "whitespace-nowrap rounded-[3px] border px-4 py-2.5 text-[0.8125rem] font-medium tracking-wide transition-colors",
-        active
-          ? "border-maroon bg-maroon text-ivory"
-          : "border-line bg-white/60 text-charcoal hover:border-maroon hover:text-maroon",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
+/** Pick a meal, then see its dishes grouped by course. The choice lives in ?meal= so it can be linked to. */
 export function MenuExplorer() {
   const params = useSearchParams();
-  const initial = params.get("category");
-  const [category, setCategory] = useState<CategoryFilter>(
-    liveCategories.some((c) => c.id === initial) ? (initial as MenuCategoryId) : "all",
-  );
-  const [diet, setDiet] = useState<DietFilter>("all");
+  const dishesRef = useRef<HTMLDivElement>(null);
+  const meal = meals.find((m) => m.id === params.get("meal")) ?? meals[0];
+  const dishes = dishesFor(meal.id);
+  const groups = courses
+    .map((c) => {
+      const items = dishes.filter((d) => d.course === c.id);
+      return { ...c, photographed: items.filter((d) => d.image), listed: items.filter((d) => !d.image) };
+    })
+    .filter((g) => g.photographed.length + g.listed.length > 0);
 
-  const visible = useMemo(
-    () =>
-      menuItems.filter(
-        (m) => (category === "all" || m.category === category) && (diet === "all" || m.diet === diet),
-      ),
-    [category, diet],
-  );
-
-  const grouped = useMemo(
-    () =>
-      liveCategories
-        .map((c) => ({ ...c, items: visible.filter((m) => m.category === c.id) }))
-        .filter((g) => g.items.length > 0),
-    [visible],
-  );
-
-  const reset = () => {
-    setCategory("all");
-    setDiet("all");
+  const choose = (id: MealId) => {
+    window.history.replaceState(null, "", `?meal=${id}`);
+    dishesRef.current?.scrollIntoView();
   };
 
   return (
     <div>
-      <div className="sticky top-[4.25rem] z-20 -mx-5 border-y border-line/70 bg-ivory/95 px-5 py-4 backdrop-blur-sm sm:-mx-8 sm:px-8 lg:top-[4.75rem] lg:-mx-12 lg:px-12">
-        <div role="group" aria-label="Filter by category" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
-          <Chip active={category === "all"} onClick={() => setCategory("all")}>All dishes</Chip>
-          {liveCategories.map((c) => (
-            <Chip key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}>{c.label}</Chip>
-          ))}
-        </div>
-        {hasBothDiets && (
-          <div role="group" aria-label="Filter by diet" className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs uppercase tracking-[0.18em] text-ink-soft">Diet</span>
-            <Chip active={diet === "all"} onClick={() => setDiet("all")}>All</Chip>
-            <Chip active={diet === "veg"} onClick={() => setDiet("veg")}>Vegetarian</Chip>
-            <Chip active={diet === "non-veg"} onClick={() => setDiet("non-veg")}>Non-vegetarian</Chip>
-          </div>
-        )}
+      <h2 className="text-center font-display text-3xl text-charcoal sm:text-4xl">Which meal are you planning?</h2>
+      <p className="mt-3 text-center text-base text-ink-soft sm:text-lg">Tap a photo to see its dishes.</p>
+      <div role="group" aria-label="Choose a meal" className="mt-8 grid gap-4 sm:grid-cols-3 sm:gap-5">
+        {meals.map((m) => {
+          const active = m.id === meal.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => choose(m.id)}
+              className={cn(
+                "img-zoom relative isolate h-36 overflow-hidden rounded-[var(--radius-card)] bg-charcoal text-left text-ivory shadow-[var(--shadow-lift)] sm:h-72 lg:h-80",
+                active && "outline-4 outline-offset-4 outline-maroon",
+              )}
+            >
+              <Photo name={m.cover} sizes="(min-width:640px) 33vw, 100vw" />
+              <span className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-charcoal/5" />
+              <span className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 sm:inset-x-5 sm:bottom-5 sm:flex-col sm:items-stretch sm:gap-4">
+                <span>
+                  <span className="block font-display text-3xl font-semibold lg:text-4xl">{m.label}</span>
+                  <span className="mt-1 block text-sm text-ivory/90">{dishesFor(m.id).length} dishes</span>
+                </span>
+                <span
+                  className={cn(
+                    "flex shrink-0 items-center justify-center gap-2 rounded-[3px] px-4 py-2.5 text-sm font-semibold",
+                    active ? "bg-maroon text-ivory" : "bg-ivory text-maroon",
+                  )}
+                >
+                  {active && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
+                  {active ? "Showing now" : "View dishes"}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <p className="sr-only" role="status" aria-live="polite">
-        {visible.length} {visible.length === 1 ? "dish" : "dishes"} shown
+        Showing {dishes.length} {meal.label.toLowerCase()} dishes
       </p>
+      <div ref={dishesRef} className="scroll-mt-28 pt-14 sm:pt-16">
+        <h2 className="font-display text-4xl font-semibold text-charcoal sm:text-5xl">{meal.label} dishes</h2>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">{meal.intro}</p>
+      </div>
 
-      {visible.length === 0 ? (
-        <div className="mx-auto mt-16 max-w-md text-center">
-          <h2 className="font-display text-2xl text-charcoal">No dishes match those filters</h2>
-          <p className="mt-3 text-ink-soft">Try a different category, or tell us what you have in mind and we will plan it.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button type="button" onClick={reset} className="rounded-[3px] border border-maroon px-5 py-3 text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-maroon hover:bg-maroon hover:text-ivory">
-              Clear filters
-            </button>
-            <ButtonLink href={enquiryHref()} variant="ghost">Ask about a custom menu</ButtonLink>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-12 space-y-20">
-          {grouped.map((g) => (
-            <section key={g.id} aria-labelledby={`cat-${g.id}`}>
-              <div className="mb-8 flex items-baseline justify-between gap-4 border-b border-line pb-3">
-                <h2 id={`cat-${g.id}`} className="font-display text-2xl text-maroon sm:text-3xl">{g.label}</h2>
-                <p className="text-xs uppercase tracking-[0.16em] text-ink-soft">{g.items.length} {g.items.length === 1 ? "dish" : "dishes"}</p>
+      <div className="mt-10 space-y-16">
+        {groups.map((g) => (
+          <section key={g.id} aria-labelledby={`course-${g.id}`}>
+            <h3 id={`course-${g.id}`} className="mb-8 border-b border-line pb-3 font-display text-2xl text-maroon sm:text-3xl">
+              {g.label}
+            </h3>
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {g.photographed.map((item) => (
+                <li key={item.id}>
+                  <MenuCard item={item} meal={meal.id} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" />
+                </li>
+              ))}
+            </ul>
+            {g.listed.length > 0 && (
+              <div className={cn(g.photographed.length > 0 && "mt-12")}>
+                {g.photographed.length > 0 && <h4 className="eyebrow">Also available</h4>}
+                <ul className="mt-3 grid gap-x-10 md:grid-cols-2">
+                  {g.listed.map((item) => (
+                    <li key={item.id} className="flex items-start gap-4 border-b border-line py-5">
+                      <span className="pt-1"><DietMark diet={item.diet} /></span>
+                      <div className="flex-1">
+                        <p className="font-display text-lg text-charcoal">{item.name}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-ink-soft">{item.description}</p>
+                        <Link
+                          href={enquiryHref({ meal: meal.id, items: [item.id] })}
+                          className="mt-3 inline-block border-b border-gold pb-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-maroon hover:border-maroon"
+                        >
+                          Enquire<span className="sr-only"> about {item.name}</span>
+                        </Link>
+                      </div>
+                      {item.samplePrice && (
+                        <p className="shrink-0 pt-1 text-right text-sm font-semibold text-maroon">
+                          ₹{item.samplePrice}
+                          <span className="block text-[0.625rem] font-normal uppercase tracking-wider text-ink-soft">sample</span>
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                {g.items.map((item) => (
-                  <li key={item.id}><MenuCard item={item} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" /></li>
-                ))}
-              </ul>
-            </section>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <div className="mt-16 border-t border-line pt-10 text-center">
+        <p className="font-display text-2xl text-charcoal">See another meal</p>
+        <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
+          {meals.filter((m) => m.id !== meal.id).map((m) => (
+            <Button key={m.id} type="button" variant="secondary" onClick={() => choose(m.id)}>{m.label} dishes</Button>
           ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }

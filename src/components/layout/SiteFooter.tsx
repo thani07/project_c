@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Mail, MapPin, Phone, Clock } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { legalNav, primaryNav } from "@/data/nav";
-import { menuCategories, menuItems } from "@/data/menu";
+import { meals } from "@/data/menu";
 import { services } from "@/data/services";
 import { enquiryHref } from "@/lib/enquiry";
+import { InstagramIcon } from "@/components/ui/BrandIcons";
 import { Logo } from "./Logo";
 import { WhatsAppCTA } from "@/components/enquiry/WhatsAppCTA";
 
@@ -12,8 +13,7 @@ const social = Object.entries(siteConfig.social).filter(([, url]) => url);
 
 export function SiteFooter() {
   const c = siteConfig.contact;
-  const liveCategories = menuCategories.filter((cat) => menuItems.some((m) => m.category === cat.id));
-  const hasAnyContact = c.phoneDisplay || c.email || c.address || c.serviceArea || c.hours;
+  const hasAnyContact = c.phones.length > 0 || c.email || c.address || c.serviceArea || c.hours;
 
   return (
     <footer className="bg-charcoal text-ivory/80" data-on-dark>
@@ -29,7 +29,8 @@ export function SiteFooter() {
             <ul className="mt-6 flex gap-4 text-sm">
               {social.map(([name, url]) => (
                 <li key={name}>
-                  <a href={url} target="_blank" rel="noopener noreferrer" className="capitalize underline-offset-4 hover:text-gold hover:underline">
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 capitalize underline-offset-4 hover:text-gold hover:underline">
+                    {name === "instagram" && <InstagramIcon className="size-5" />}
                     {name}
                   </a>
                 </li>
@@ -52,9 +53,9 @@ export function SiteFooter() {
           <div>
             <h2 className="eyebrow !text-gold mb-5 font-sans">Menu</h2>
             <ul className="space-y-3 text-sm">
-              {liveCategories.slice(0, 6).map((cat) => (
-                <li key={cat.id}>
-                  <Link href={`/menu?category=${cat.id}`} className="transition-colors hover:text-gold">{cat.label}</Link>
+              {meals.map((meal) => (
+                <li key={meal.id}>
+                  <Link href={`/menu?meal=${meal.id}`} className="transition-colors hover:text-gold">{meal.label}</Link>
                 </li>
               ))}
             </ul>
@@ -74,10 +75,10 @@ export function SiteFooter() {
         <div className="lg:col-span-3">
           <h2 className="eyebrow !text-gold mb-5 font-sans">Get in touch</h2>
           <ul className="space-y-4 text-sm">
-            {c.phoneDisplay && (
-              <li className="flex gap-3"><Phone className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
-                <a href={`tel:${c.phoneHref}`} className="hover:text-gold">{c.phoneDisplay}</a></li>
-            )}
+            {c.phones.map((p) => (
+              <li key={p.href} className="flex gap-3"><Phone className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
+                <a href={`tel:${p.href}`} className="hover:text-gold">{p.display}</a></li>
+            ))}
             {c.email && (
               <li className="flex gap-3"><Mail className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
                 <a href={`mailto:${c.email}`} className="hover:text-gold">{c.email}</a></li>

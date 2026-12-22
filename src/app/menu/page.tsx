@@ -10,7 +10,7 @@ import { packages } from "@/data/packages";
 export const metadata: Metadata = {
   title: "Our Menu",
   description:
-    "Explore traditional South Indian meals, tiffin, rice varieties, sweets, snacks and wedding menus, with sample packages you can take straight to an enquiry.",
+    "South Indian breakfast, lunch and dinner dishes for your event, with sample packages you can take straight to an enquiry.",
 };
 
 export default function MenuPage() {
@@ -19,8 +19,8 @@ export default function MenuPage() {
       <PageHero
         eyebrow="Our menu"
         title="Traditional flavours, thoughtfully served"
-        intro="Browse sample dishes from our South Indian catering menu. Prices shown are illustrative samples; every menu is confirmed with you."
-        image="thali-banana-leaf"
+        intro="Choose breakfast, lunch or dinner to see the dishes. Prices shown are illustrative samples; every menu is confirmed with you."
+        image="sadya-feast"
         focal="50% 45%"
         trail={[{ label: "Our Menu" }]}
       />

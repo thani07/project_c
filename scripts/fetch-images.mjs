@@ -6,7 +6,9 @@ const outDir = "public/images";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const credits = fs.existsSync("scripts/credits.json") ? JSON.parse(fs.readFileSync("scripts/credits.json", "utf8")) : {};
 
-for (const [slug, [title, width]] of Object.entries(manifest)) {
+// Unsplash and Pexels photos are committed by hand with their credits; only Commons files are fetched here.
+const commons = Object.entries(manifest).filter(([, m]) => !m[2]);
+for (const [slug, [title, width]] of commons) {
   const file = path.join(outDir, `${slug}.jpg`);
   if (fs.existsSync(file) && fs.statSync(file).size > 10000) continue;
   const url = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(title)}?width=${width}`;
@@ -23,7 +25,7 @@ for (const [slug, [title, width]] of Object.entries(manifest)) {
 }
 
 // attribution metadata
-const titles = Object.values(manifest).map(([t]) => "File:" + t);
+const titles = commons.map(([, [t]]) => "File:" + t);
 for (let i = 0; i < titles.length; i += 20) {
   await sleep(4000);
   const batch = titles.slice(i, i + 20);

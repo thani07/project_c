@@ -2,7 +2,7 @@ import type { CateringPackage } from "@/lib/types";
 
 /**
  * ILLUSTRATIVE SAMPLE PACKAGES. Guest ranges and per-plate figures are
- * placeholders, not SRK Catering rates. Replace before launch.
+ * placeholders, not SR Catering rates. Replace before launch.
  */
 export const packages: CateringPackage[] = [
   {

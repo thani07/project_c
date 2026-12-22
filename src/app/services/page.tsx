@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 export const metadata: Metadata = {
   title: "Catering Services",
   description:
-    "South Indian catering for weddings, receptions, engagements, birthdays, housewarmings, family and festive functions, corporate events and bulk meals.",
+    "South Indian catering for weddings, receptions, family functions, and corporate and bulk bookings.",
 };
 
 export default function ServicesPage() {

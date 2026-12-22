@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Photo } from "@/components/ui/Photo";
 import { enquiryHref } from "@/lib/enquiry";
-import type { MenuItem } from "@/lib/types";
+import type { MealId, MenuItem } from "@/lib/types";
 
 export function DietMark({ diet }: { diet: MenuItem["diet"] }) {
   const veg = diet === "veg";
@@ -20,22 +20,22 @@ export function DietMark({ diet }: { diet: MenuItem["diet"] }) {
 export function MenuCard({
   item,
   showPrice = true,
-  categoryLabel,
+  meal,
   sizes = "(min-width:1280px) 25vw, (min-width:768px) 33vw, 50vw",
 }: {
   item: MenuItem;
   showPrice?: boolean;
-  categoryLabel?: string;
+  /** Meal this card is shown under, so the enquiry form opens with it ticked. */
+  meal?: MealId;
   sizes?: string;
 }) {
   return (
     <article className="group flex h-full flex-col">
       <div className="img-zoom relative aspect-[4/3] overflow-hidden rounded-[var(--radius-card)] bg-ivory-deep">
-        <Photo name={item.image} sizes={sizes} />
+        {item.image && <Photo name={item.image} sizes={sizes} />}
         <div className="absolute left-3 top-3"><DietMark diet={item.diet} /></div>
       </div>
       <div className="flex flex-1 flex-col pt-4">
-        {categoryLabel && <p className="eyebrow !text-[0.6875rem]">{categoryLabel}</p>}
         <div className="mt-1 flex items-start justify-between gap-3">
           <h3 className="font-display text-xl leading-snug text-charcoal">{item.name}</h3>
           {showPrice && item.samplePrice && (
@@ -47,7 +47,7 @@ export function MenuCard({
         </div>
         <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-soft">{item.description}</p>
         <Link
-          href={enquiryHref({ items: [item.id] })}
+          href={enquiryHref({ meal: meal ?? item.meals[0], items: [item.id] })}
           className="mt-4 w-fit border-b border-gold pb-0.5 text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-maroon transition-colors hover:border-maroon"
         >
           Enquire<span className="sr-only"> about {item.name}</span>

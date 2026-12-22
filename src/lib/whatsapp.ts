@@ -20,36 +20,44 @@ export function buildWhatsAppUrl(message: string, number: string = siteConfig.co
   return `https://wa.me/${normaliseWhatsAppNumber(number)}?text=${encodeURIComponent(message)}`;
 }
 
+/** First message for a visitor who taps WhatsApp without filling in the form, based on the page they are on. */
+export function infoMessage(pathname: string): string {
+  const topic: Record<string, string> = {
+    "/menu": "your breakfast, lunch and dinner menu",
+    "/services": "your catering services",
+    "/gallery": "the food and events in your gallery",
+  };
+  return `Hello ${siteConfig.name}, can I get more info on ${topic[pathname] ?? "your catering"}?`;
+}
+
+/** "2027-01-22" becomes "22 January 2027", so day and month can't be mixed up. */
+function readableDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+
 export interface EnquirySummaryInput {
   name?: string;
-  phone?: string;
-  email?: string;
   eventType?: string;
   eventDate?: string;
   guests?: string;
-  foodPreference?: string;
-  servingStyle?: string;
   packageName?: string;
-  menuItems?: string[];
+  /** One entry per meal, with the dish names picked for it. */
+  meals?: { label: string; dishes: string[] }[];
   location?: string;
-  budget?: string;
   notes?: string;
 }
 
 export function buildEnquiryMessage(i: EnquirySummaryInput): string {
   const fields = [
     i.name && `Name: ${i.name}`,
-    i.phone && `Phone: ${i.phone}`,
-    i.email && `Email: ${i.email}`,
     i.eventType && `Event: ${i.eventType}`,
-    i.eventDate && `Date: ${i.eventDate}`,
+    i.eventDate && `Date: ${readableDate(i.eventDate)}`,
     i.guests && `Guests: ${i.guests}`,
-    i.foodPreference && `Food preference: ${i.foodPreference}`,
-    i.servingStyle && `Serving style: ${i.servingStyle}`,
     i.packageName && `Package: ${i.packageName}`,
-    i.menuItems?.length ? `Dishes of interest: ${i.menuItems.join(", ")}` : "",
+    ...(i.meals ?? []).map((m) => `${m.label}: ${m.dishes.length ? m.dishes.join(", ") : "dishes to be discussed"}`),
     i.location && `Venue / location: ${i.location}`,
-    i.budget && `Budget: ${i.budget}`,
     i.notes && `Notes: ${i.notes}`,
   ].filter(Boolean);
   const intro = `Hello ${siteConfig.name}, I would like to enquire about catering.`;

@@ -42,7 +42,7 @@ export function BrandStory() {
               people to your table, from the first spoon of payasam to the last of the curd rice.
             </p>
             <p>
-              SRK Catering is built around that tradition. We plan menus course by course, cook with familiar South Indian
+              SR Catering is built around that tradition. We plan menus course by course, cook with familiar South Indian
               ingredients and serve with the warmth a celebration deserves, so you can spend your day with the people who matter.
             </p>
           </div>
@@ -95,7 +95,7 @@ export function ServicesHighlight() {
 }
 
 /* ---------- Signature menu ---------- */
-const signatureIds = ["leaf-meal", "idli-sambar", "masala-dosa", "ven-pongal", "medu-vadai", "mysore-pak", "payasam", "wedding-feast"];
+const signatureIds = ["leaf-meal", "idli-sambar", "masala-dosa", "curd-rice", "medu-vadai", "mysore-pak", "payasam", "wedding-feast"];
 
 export function SignatureMenu() {
   const items = signatureIds.map((id) => menuItems.find((m) => m.id === id)).filter(Boolean) as typeof menuItems;
@@ -125,7 +125,7 @@ export function SignatureMenu() {
   );
 }
 
-/* ---------- Why SRK ---------- */
+/* ---------- Why SR ---------- */
 const reasons = [
   { icon: Flame, title: "Traditional South Indian Flavours", text: "Recipes and serving orders rooted in the way South Indian celebrations have always been enjoyed." },
   { icon: ClipboardList, title: "Thoughtfully Planned Menus", text: "Menus built course by course around your guests, your timings and your dietary needs." },
@@ -138,7 +138,7 @@ export function WhyUs() {
     <section aria-labelledby="why-title" className="bg-leaf py-20 text-ivory sm:py-24" data-on-dark>
       <div className="container-page">
         <SectionHeading tone="dark" id="why-title"
-            eyebrow="Why SRK Catering" title="Tradition in every detail" />
+            eyebrow="Why SR Catering" title="Tradition in every detail" />
         <ul className="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
           {reasons.map((r, i) => (
             <Reveal as="li" key={r.title} delay={i * 70} className="border-t border-gold/60 pt-6">
@@ -177,7 +177,7 @@ export function SignaturePackages() {
 }
 
 /* ---------- Gallery preview ---------- */
-const previewIds = ["g-sadya", "g-mysore", "g-banquet", "g-idli", "g-dosa-b", "g-payasam", "g-serving-a"];
+const previewIds = ["g-sadya", "g-mysore", "g-reception", "g-idli-leaf", "g-dosa-b", "g-stage", "g-laddu"];
 const previewLayout = [
   "col-span-2 row-span-2",
   "",
@@ -239,7 +239,7 @@ export function HowItWorks() {
           ))}
         </ol>
         <p className="mx-auto mt-14 max-w-2xl rounded border border-line bg-white/60 p-4 text-center text-sm text-ink-soft">
-          The event date, final menu and price are confirmed by the SRK Catering team after you share your requirements. Sending an
+          The event date, final menu and price are confirmed by the SR Catering team after you share your requirements. Sending an
           enquiry does not reserve a date.
         </p>
       </div>

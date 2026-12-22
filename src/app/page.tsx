@@ -1,4 +1,5 @@
 import { HeroSection } from "@/components/sections/HeroSection";
+import { MealsSection } from "@/components/sections/MealsSection";
 import {
   BrandStory,
   GalleryPreview,
@@ -15,6 +16,7 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
+      <MealsSection />
       <BrandStory />
       <ServicesHighlight />
       <SignatureMenu />

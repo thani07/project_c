@@ -1,40 +1,38 @@
+import Image from "next/image";
 import Link from "next/link";
+import emblem from "../../../public/brand/emblem.png";
 import { cn } from "@/lib/cn";
 
-/** Kolam-inspired mark: a diamond lattice around a small leaf. */
-export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 40 40" className={cn("size-9", className)} aria-hidden="true" fill="none">
-      <rect x="6" y="6" width="28" height="28" rx="1" transform="rotate(45 20 20)" stroke="currentColor" strokeWidth="1.25" />
-      <rect x="11" y="11" width="18" height="18" rx="1" transform="rotate(45 20 20)" stroke="currentColor" strokeWidth="0.75" opacity="0.55" />
-      <path d="M20 12.5c4.2 2.6 5.6 7.4 0 15-5.6-7.6-4.2-12.4 0-15Z" fill="currentColor" />
-      <path d="M20 16v10" stroke="var(--logo-vein, #f8f1e5)" strokeWidth="0.9" strokeLinecap="round" />
-    </svg>
-  );
-}
-
+/** Peacock and vel emblem with the business name beside it. `tone="light"` is the larger version for dark backgrounds. */
 export function Logo({ tone = "dark", className }: { tone?: "dark" | "light"; className?: string }) {
   const light = tone === "light";
   return (
     <Link
       href="/"
-      aria-label="SRK Catering, home"
-      className={cn("group inline-flex items-center gap-3", className)}
+      aria-label="SR Catering, home"
+      className={cn("inline-flex shrink-0 items-center", light ? "gap-5" : "gap-3 max-[374px]:gap-2", className)}
     >
-      <LogoMark
-        className={cn(
-          "transition-transform duration-500 group-hover:rotate-[8deg]",
-          light ? "text-gold [--logo-vein:#54141f]" : "text-maroon",
-        )}
+      <Image
+        src={emblem}
+        alt=""
+        sizes={light ? "160px" : "84px"}
+        quality={85}
+        loading={light ? "lazy" : "eager"}
+        className={cn("w-auto", light ? "h-28" : "h-14 max-[374px]:h-11 lg:h-16")}
       />
       <span className="flex flex-col leading-none">
-        <span className={cn("font-display text-[1.65rem] font-semibold tracking-tight", light ? "text-ivory" : "text-maroon")}>
-          SRK
+        <span
+          className={cn(
+            "font-display font-semibold tracking-tight",
+            light ? "text-[2.25rem] text-ivory" : "text-[1.65rem] text-maroon",
+          )}
+        >
+          SR
         </span>
         <span
           className={cn(
-            "mt-1 text-[0.625rem] font-semibold uppercase tracking-[0.42em]",
-            light ? "text-gold" : "text-gold-deep",
+            "mt-1 font-semibold uppercase",
+            light ? "text-xs tracking-[0.42em] text-gold" : "text-[0.625rem] tracking-[0.42em] text-gold-deep max-[374px]:tracking-[0.2em]",
           )}
         >
           Catering

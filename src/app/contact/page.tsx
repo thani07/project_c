@@ -9,11 +9,12 @@ import { siteConfig } from "@/config/site";
 export const metadata: Metadata = {
   title: "Contact and Catering Enquiry",
   description:
-    "Tell SRK Catering about your event, guest count and menu preferences to start planning your South Indian catering.",
+    "Tell SR Catering about your event, guest count and menu preferences to start planning your South Indian catering.",
 };
 
 const nextSteps = [
-  "Share your event details using the form.",
+  "Fill in the form and tap the button. WhatsApp opens with your details already written.",
+  "Press send in WhatsApp to share them with us.",
   "The team reviews your requirements and gets in touch to discuss them.",
   "Menu, date and price are confirmed with you before anything is final.",
 ];
@@ -21,7 +22,7 @@ const nextSteps = [
 export default function ContactPage() {
   const c = siteConfig.contact;
   const rows: { icon: typeof Phone; node: React.ReactNode }[] = [];
-  if (c.phoneDisplay) rows.push({ icon: Phone, node: <a href={`tel:${c.phoneHref}`} className="underline-offset-4 hover:underline">{c.phoneDisplay}</a> });
+  for (const p of c.phones) rows.push({ icon: Phone, node: <a href={`tel:${p.href}`} className="underline-offset-4 hover:underline">{p.display}</a> });
   if (c.email) rows.push({ icon: Mail, node: <a href={`mailto:${c.email}`} className="underline-offset-4 hover:underline">{c.email}</a> });
   if (c.address) rows.push({ icon: MapPin, node: <span>{c.address}</span> });
   if (c.serviceArea) rows.push({ icon: MapPin, node: <span>Service area: {c.serviceArea}</span> });

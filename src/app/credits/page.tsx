@@ -8,12 +8,13 @@ export const metadata: Metadata = {
 };
 
 export default function CreditsPage() {
-  const rows = Object.values(imageFiles).sort((a, b) => a.title.localeCompare(b.title));
+  const files: { src: string; title: string; author: string; license: string; licenseUrl: string; page: string }[] = Object.values(imageFiles);
+  const rows = files.sort((a, b) => a.title.localeCompare(b.title));
   return (
     <LegalPage title="Image Credits">
       <p>
-        The photographs on this website are illustrative images of South Indian food and celebrations, sourced from Wikimedia
-        Commons under Creative Commons or public-domain licences. They do not document SRK Catering events. Images are cropped and
+        The photographs on this website are illustrative images of South Indian food and celebrations, sourced from Unsplash
+        under the Unsplash License, from Pexels under the Pexels License and from Wikimedia Commons under Creative Commons or public-domain licences. They do not document SR Catering events. Images are cropped and
         resized for display.
       </p>
       <ul>

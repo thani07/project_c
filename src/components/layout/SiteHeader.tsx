@@ -76,7 +76,7 @@ export function SiteHeader() {
         scrolled && "shadow-[0_8px_24px_-16px_rgb(41_35_31/0.35)]",
       )}
     >
-      <div className="container-page flex h-[4.25rem] items-center justify-between gap-6 lg:h-[4.75rem]">
+      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4 max-[374px]:gap-2 lg:h-[4.75rem] xl:gap-6">
         <Logo />
 
         <nav aria-label="Primary" className="hidden lg:block">
@@ -89,9 +89,9 @@ export function SiteHeader() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative px-3.5 py-2 text-[0.8125rem] font-medium uppercase tracking-[0.12em] transition-colors",
+                      "relative whitespace-nowrap px-1.5 py-2 text-xs font-medium uppercase tracking-[0.06em] transition-colors xl:px-3.5 xl:text-[0.8125rem] xl:tracking-[0.12em]",
                       active ? "text-maroon" : "text-charcoal/80 hover:text-maroon",
-                      "after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-300",
+                      "after:absolute after:inset-x-1.5 xl:after:inset-x-3.5 after:-bottom-0.5 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-300",
                       active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
                     )}
                   >
@@ -103,14 +103,15 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-3">
-          <ButtonLink href={enquiryHref()} className="whitespace-nowrap px-5 py-3 max-sm:hidden">
-            Plan Your Event
+        <div className="flex items-center gap-2 xl:gap-3">
+          <ButtonLink href={enquiryHref()} className="whitespace-nowrap px-5 py-3 max-sm:px-4 max-[374px]:px-2 max-[374px]:tracking-[0.06em] lg:max-xl:px-3.5 lg:max-xl:tracking-[0.08em]">
+            <span className="sm:hidden">Enquire</span>
+            <span className="max-sm:hidden">Plan Your Event</span>
           </ButtonLink>
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex size-11 items-center justify-center rounded-[3px] border border-line text-maroon transition-colors hover:bg-ivory-deep lg:hidden"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-[3px] border border-line text-maroon transition-colors hover:bg-ivory-deep lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
