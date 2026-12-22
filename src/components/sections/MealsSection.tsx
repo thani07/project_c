@@ -33,7 +33,7 @@ export function MealsSection() {
             const dishes = dishesFor(meal.id);
             const shown = dishIds.flatMap((id) => dishes.find((d) => d.id === id) ?? []);
             const others = dishes.filter((d) => !dishIds.includes(d.id));
-            const href = `/menu?meal=${meal.id}`;
+            const href = `/menu?meal=${meal.id}#dishes`;
             return (
               <Reveal as="li" key={meal.id} delay={i * 80} className="flex">
                 <article className="flex w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-ivory shadow-[var(--shadow-lift)]">

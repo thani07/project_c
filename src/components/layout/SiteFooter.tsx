@@ -55,7 +55,7 @@ export function SiteFooter() {
             <ul className="space-y-3 text-sm">
               {meals.map((meal) => (
                 <li key={meal.id}>
-                  <Link href={`/menu?meal=${meal.id}`} className="transition-colors hover:text-gold">{meal.label}</Link>
+                  <Link href={`/menu?meal=${meal.id}#dishes`} className="transition-colors hover:text-gold">{meal.label}</Link>
                 </li>
               ))}
             </ul>

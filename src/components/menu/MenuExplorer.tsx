@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { DietMark, MenuCard } from "./MenuCard";
@@ -10,13 +10,26 @@ import { Photo } from "@/components/ui/Photo";
 import { courses, dishesFor, meals } from "@/data/menu";
 import { cn } from "@/lib/cn";
 import { enquiryHref } from "@/lib/enquiry";
-import type { MealId } from "@/lib/types";
+import type { Meal, MealId } from "@/lib/types";
 
-/** Pick a meal, then see its dishes grouped by course. The choice lives in ?meal= so it can be linked to. */
+/** Pick a meal, then see its dishes grouped by course. The choice lives in ?meal= so it can be linked to;
+ *  add #dishes to open at the dishes instead of the meal photos. */
 export function MenuExplorer() {
+  // The fallback is the real menu, so the dishes (and the #dishes target) are in the page before any script runs.
+  return (
+    <Suspense fallback={<MealMenu meal={meals[0]} />}>
+      <MealMenuFromUrl />
+    </Suspense>
+  );
+}
+
+function MealMenuFromUrl() {
   const params = useSearchParams();
-  const dishesRef = useRef<HTMLDivElement>(null);
-  const meal = meals.find((m) => m.id === params.get("meal")) ?? meals[0];
+  return <MealMenu meal={meals.find((m) => m.id === params.get("meal")) ?? meals[0]} />;
+}
+
+function MealMenu({ meal }: { meal: Meal }) {
+  const dishesRef = useRef<HTMLHeadingElement>(null);
   const dishes = dishesFor(meal.id);
   const groups = courses
     .map((c) => {
@@ -25,9 +38,15 @@ export function MenuExplorer() {
     })
     .filter((g) => g.photographed.length + g.listed.length > 0);
 
+  // Hold the #dishes position when the menu for the chosen meal replaces the first render.
+  useEffect(() => {
+    if (window.location.hash === "#dishes") dishesRef.current?.scrollIntoView();
+  }, []);
+
   const choose = (id: MealId) => {
     window.history.replaceState(null, "", `?meal=${id}`);
-    dishesRef.current?.scrollIntoView();
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    dishesRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
   };
 
   return (
@@ -73,8 +92,8 @@ export function MenuExplorer() {
       <p className="sr-only" role="status" aria-live="polite">
         Showing {dishes.length} {meal.label.toLowerCase()} dishes
       </p>
-      <div ref={dishesRef} className="scroll-mt-28 pt-14 sm:pt-16">
-        <h2 className="font-display text-4xl font-semibold text-charcoal sm:text-5xl">{meal.label} dishes</h2>
+      <div className="pt-14 sm:pt-16">
+        <h2 ref={dishesRef} id="dishes" className="font-display text-4xl font-semibold text-charcoal sm:text-5xl">{meal.label} dishes</h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">{meal.intro}</p>
       </div>
 

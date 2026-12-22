@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { PageHero } from "@/components/sections/PageHero";
 import { MenuExplorer } from "@/components/menu/MenuExplorer";
 import { PackageCard } from "@/components/menu/PackageCard";
@@ -27,9 +26,7 @@ export default function MenuPage() {
 
       <section className="py-14 sm:py-20" aria-label="Menu">
         <div className="container-page">
-          <Suspense fallback={<p className="py-20 text-center text-ink-soft">Loading the menu…</p>}>
-            <MenuExplorer />
-          </Suspense>
+          <MenuExplorer />
         </div>
       </section>
 

@@ -40,7 +40,7 @@ export function HeroSection() {
               return (
                 <li key={m.id}>
                   <Link
-                    href={`/menu?meal=${m.id}`}
+                    href={`/menu?meal=${m.id}#dishes`}
                     className="flex flex-col items-center gap-1.5 rounded-[var(--radius-card)] border border-gold bg-gold px-2 py-3 text-center font-semibold text-charcoal transition-colors hover:border-ivory hover:bg-ivory sm:flex-row sm:justify-center sm:gap-2.5"
                   >
                     <Icon className="size-5" strokeWidth={1.7} aria-hidden="true" />
